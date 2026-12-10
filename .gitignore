@@ -1,0 +1,12 @@
+node_modules
+dist
+build
+client/dist
+server/dist
+shared/dist
+.env
+.env.*
+.DS_Store
+*.log
+coverage
+.vitest

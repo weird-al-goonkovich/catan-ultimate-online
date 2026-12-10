@@ -1,0 +1,27 @@
+{
+  "name": "catan-ultimate-edition",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Catan Ultimate Edition — Online Multiplayer, Smart AI Bots, and Full Expansion & Map Suite",
+  "workspaces": [
+    "shared",
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "build": "npm run build -w shared && npm run build -w client && npm run build -w server",
+    "start": "node server/dist/index.js",
+    "dev": "npm run build -w shared && concurrently -n srv,web -c cyan,yellow \"npm run dev -w server\" \"npm run dev -w client\"",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w client"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3",
+    "vitest": "^3.0.7"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
