@@ -214,23 +214,22 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
 
   return (
     <div
-      className="min-h-screen text-amber-50 p-4 md:p-6 overflow-y-auto"
+      className="min-h-screen text-[#f7eed6] p-4 md:p-6 overflow-y-auto"
       style={{
         backgroundImage:
-          'linear-gradient(rgba(22,15,10,0.88), rgba(16,28,36,0.92)), url(/assets/table/wood_table.png)',
-        backgroundSize: 'cover',
-        backgroundPosition: 'center',
+          'linear-gradient(rgba(22,16,27,0.82), rgba(24,42,60,0.88)), url(/assets/table/wood_table.png)',
+        backgroundRepeat: 'repeat',
       }}
     >
       <div className="max-w-6xl mx-auto space-y-5">
         {/* Header & Launch Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#22170f]/90 border border-amber-700/40 rounded-2xl p-5 shadow-2xl">
+        <div className="pixel-panel flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#2a1f36]/95 p-5">
           <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-amber-200">
-              Catan Ultimate Edition
+            <h1 className="text-[36px] leading-none text-[#ffe060] pixel-shadow">
+              CATAN ULTIMATE EDITION
             </h1>
-            <p className="text-sm text-amber-100/70 mt-0.5">
-              8 Official Modes • 7 Stackable Extensions • 9 Built-In Maps • Smart AI Bots & Online Multiplayer
+            <p className="text-[18px] text-[#f7eed6]/80 mt-1">
+              8 Modes • 7 Stackable Extensions • 9 Built-In Maps • Smart AI & Online Multiplayer
             </p>
           </div>
 
@@ -544,6 +543,11 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
             </section>
           </div>
         </div>
+
+        {/* Footer Attribution */}
+        <footer className="text-center text-[18px] text-[#f7eed6]/60 pt-2 pb-4 pixel-shadow">
+          Whimsical Pixel-Art Tabletop Edition • Font: m6x11plus by Daniel Linssen
+        </footer>
       </div>
     </div>
   );

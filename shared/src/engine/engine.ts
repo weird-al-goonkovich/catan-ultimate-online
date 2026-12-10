@@ -28,6 +28,7 @@ import { checkVictory, recomputeAllVictoryPoints } from './scoring.js';
 import { revealAdjacentFogHexes } from '../expansions/seafarers.js';
 import {
   appendLog,
+  emitNotification,
   getActivePlayer,
   getPlayer,
   getPlayerHandLimit,
@@ -200,6 +201,7 @@ export function createGame(config: GameConfig): GameState {
     winnerId: null,
     winReason: null,
     log: [],
+    notifications: [],
   };
 
   for (const mod of modules) {
@@ -316,6 +318,8 @@ export function distributeProductionForRoll(
     paper: new Map(),
   };
   const receivedAny = new Set<string>();
+  const floatingCallouts: Array<{ hexId: string; text: string; color: string }> = [];
+  const summaryParts: string[] = [];
 
   for (const hex of Object.values(state.board.hexes)) {
     if (hex.numberToken !== sum) continue;
@@ -358,6 +362,7 @@ export function distributeProductionForRoll(
 
       const qty = (isCity ? 2 : 1) + plantBoost;
       owedResources[res].set(ownerId, (owedResources[res].get(ownerId) ?? 0) + qty);
+      floatingCallouts.push({ hexId: hex.id, text: `+${qty} ${res.toUpperCase()}`, color: '#fde047' });
     }
   }
 
@@ -373,11 +378,15 @@ export function distributeProductionForRoll(
         giveResourceFromBank(state, getPlayer(state, pId), res, qty);
         receivedAny.add(pId);
       }
+      summaryParts.push(`+${totalOwed} ${res}`);
     } else if (map.size === 1) {
       // Only 1 player owed -> takes remaining bank
       const [[pId]] = Array.from(map.entries());
       const rem = giveResourceFromBank(state, getPlayer(state, pId), res, state.bank[res]);
-      if (rem > 0) receivedAny.add(pId);
+      if (rem > 0) {
+        receivedAny.add(pId);
+        summaryParts.push(`+${rem} ${res}`);
+      }
     } else {
       appendLog(state, `Bank shortage on ${res}: no player receives ${res} this roll.`, 'roll');
     }
@@ -424,6 +433,22 @@ export function distributeProductionForRoll(
   for (const mod of getActiveExpansionModules(state.config)) {
     mod.onResourceProduction?.(state, roll, rng);
   }
+
+  const roller = state.players[state.activePlayerIndex];
+  emitNotification(state, {
+    tier: 'spotlight',
+    category: 'roll',
+    actorId: roller.id,
+    title: `${roller.name} rolled ${roll.sum}!`,
+    detail:
+      roll.eventCard?.kind && roll.eventCard.kind !== 'standard'
+        ? `${roll.eventCard.title} • ${summaryParts.join(', ') || 'No resources'}`
+        : summaryParts.length > 0
+          ? `${summaryParts.join(', ')} produced`
+          : 'No resources produced',
+    dice: { die1: roll.die1, die2: roll.die2, sum: roll.sum, eventDie: roll.eventDie },
+    floatingCallouts: floatingCallouts.slice(0, 12),
+  });
 }
 
 export function getLegalActions(state: GameState, playerId: string): GameAction[] {
@@ -717,11 +742,22 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
   const rng = createRng(state.rngState);
   const modules = getActiveExpansionModules(state.config);
 
+  const prevAwards = {
+    lr: state.longestRoadOwnerId,
+    la: state.largestArmyOwnerId,
+    hm: state.harbormasterOwnerId,
+    env: state.expansions.championOfEnvironmentId,
+    pharaoh: state.expansions.pharaohBlessingOwnerId,
+    clean: state.expansions.cleanEnergyLeaderId,
+  };
+  const prevLogLen = state.log.length;
+
   // Allow active expansion modules to handle expansion-specific actions
   for (const mod of modules) {
     if (mod.applyAction && mod.applyAction(state, action, rng)) {
       updateLongestRoadAward(state);
       checkVictory(state);
+      emitExpansionAndAwardNotifs(state, action.playerId, prevLogLen, prevAwards);
       state.rngState = rng.getState();
       return state;
     }
@@ -858,6 +894,18 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
           .filter((p) => totalHandCards(p) > getPlayerHandLimit(state, p))
           .map((p) => p.id);
 
+        emitNotification(state, {
+          tier: 'spotlight',
+          category: 'robber',
+          actorId: player.id,
+          title: `${player.name} rolled 7 — ROBBER AWAKENS!`,
+          detail:
+            state.pendingDiscardPlayerIds.length > 0
+              ? `${state.pendingDiscardPlayerIds.length} player(s) must discard half their hand`
+              : 'Move the Robber to block a hex!',
+          dice: { die1: roll.die1, die2: roll.die2, sum: 7, eventDie: roll.eventDie },
+        });
+
         // In C&K, Barbarian Attack resolves BEFORE a 7's discard/robber!
         if (state.expansions.pendingDowngradePlayerIds.length > 0) {
           state.phase = 'barbarian_downgrade';
@@ -900,6 +948,12 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       payGoodsToBank(state, player, { ...action.resources, ...action.commodities });
       state.pendingDiscardPlayerIds = state.pendingDiscardPlayerIds.filter((id) => id !== player.id);
       appendLog(state, `${player.name} discarded ${required} cards.`, 'roll', player.id);
+      emitNotification(state, {
+        tier: 'toast',
+        category: 'robber',
+        actorId: player.id,
+        title: `${player.name} discarded ${required} cards`,
+      });
 
       if (state.pendingDiscardPlayerIds.length === 0) {
         const robberActive = !isCitiesAndKnights(state.config) || state.expansions.barbariansHaveAttacked;
@@ -1028,6 +1082,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         revealAdjacentFogHexes(state, edge.id, player.id);
       }
       appendLog(state, `${player.name} built a Road.`, 'build', player.id);
+      emitNotification(state, {
+        tier: 'toast',
+        category: 'build',
+        actorId: player.id,
+        title: `${player.name} built a Road`,
+        icon: '/assets/cards/wood.png',
+      });
       break;
     }
 
@@ -1061,6 +1122,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       }
 
       appendLog(state, `${player.name} built a Settlement.`, 'build', player.id);
+      emitNotification(state, {
+        tier: 'toast',
+        category: 'build',
+        actorId: player.id,
+        title: `${player.name} built a Settlement!`,
+        icon: '/assets/cards/brick.png',
+      });
       break;
     }
 
@@ -1079,6 +1147,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       player.citiesRemaining -= 1;
       player.settlementsRemaining += 1;
       appendLog(state, `${player.name} upgraded a Settlement to a City.`, 'build', player.id);
+      emitNotification(state, {
+        tier: 'spotlight',
+        category: 'build',
+        actorId: player.id,
+        title: `${player.name} built a City!`,
+        detail: '+2 VP & double production',
+        icon: '/assets/cards/ore.png',
+      });
       break;
     }
 
@@ -1092,6 +1168,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       card.boughtOnTurn = state.turnNumber;
       player.devCards.push(card);
       appendLog(state, `${player.name} bought a Development Card.`, 'card', player.id);
+      emitNotification(state, {
+        tier: 'toast',
+        category: 'card',
+        actorId: player.id,
+        title: `${player.name} bought a Dev Card`,
+        icon: '/assets/cards/card_back_dev.png',
+      });
       break;
     }
 
@@ -1109,6 +1192,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       player.playedKnights += 1;
       updateLargestArmy(state);
       appendLog(state, `${player.name} played a Knight!`, 'card', player.id);
+      emitNotification(state, {
+        tier: 'spotlight',
+        category: 'card',
+        actorId: player.id,
+        title: `${player.name} played KNIGHT!`,
+        detail: `${player.playedKnights} Knight(s) played`,
+        icon: '/assets/cards/dev_knight.png',
+      });
       state.phase = 'move_robber';
       break;
     }
@@ -1124,6 +1215,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       player.playedDevCardThisTurn = true;
       state.freeRoadsRemaining = Math.min(2, player.roadsRemaining);
       appendLog(state, `${player.name} played Road Building (2 free roads).`, 'card', player.id);
+      emitNotification(state, {
+        tier: 'spotlight',
+        category: 'card',
+        actorId: player.id,
+        title: `${player.name} played ROAD BUILDING!`,
+        detail: '2 free Roads',
+        icon: '/assets/cards/dev_road_building.png',
+      });
       break;
     }
 
@@ -1139,6 +1238,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       giveResourceFromBank(state, player, action.resources[0], 1);
       giveResourceFromBank(state, player, action.resources[1], 1);
       appendLog(state, `${player.name} played Year of Plenty (${action.resources.join(' + ')}).`, 'card', player.id);
+      emitNotification(state, {
+        tier: 'spotlight',
+        category: 'card',
+        actorId: player.id,
+        title: `${player.name} played YEAR OF PLENTY!`,
+        detail: `Claimed ${action.resources.join(' + ')}`,
+        icon: '/assets/cards/dev_year_of_plenty.png',
+      });
       break;
     }
 
@@ -1162,6 +1269,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
         }
       }
       appendLog(state, `${player.name} played Monopoly on ${action.resource} (claimed ${stolen})!`, 'card', player.id);
+      emitNotification(state, {
+        tier: 'spotlight',
+        category: 'card',
+        actorId: player.id,
+        title: `${player.name} played MONOPOLY on ${action.resource.toUpperCase()}!`,
+        detail: `Seized ${stolen} ${action.resource} from opponents`,
+        icon: '/assets/cards/dev_monopoly.png',
+      });
       break;
     }
 
@@ -1183,6 +1298,14 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       payGoodsToBank(state, player, { [action.give]: ratio });
       giveResourceFromBank(state, player, action.receive, 1);
       appendLog(state, `${player.name} traded ${ratio} ${action.give} for 1 ${action.receive}.`, 'trade', player.id);
+      emitNotification(state, {
+        tier: 'toast',
+        category: 'trade',
+        actorId: player.id,
+        title: `${player.name} Maritime Trade`,
+        detail: `${ratio} ${action.give} ⇄ 1 ${action.receive}`,
+        icon: `/assets/cards/${action.receive}.png`,
+      });
       break;
     }
 
@@ -1239,6 +1362,13 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       transferGoods(partner, player, trade.requesting);
       state.activeTrades.splice(idx, 1);
       appendLog(state, `${player.name} completed a trade with ${partner.name}.`, 'trade', player.id);
+      emitNotification(state, {
+        tier: 'spotlight',
+        category: 'trade',
+        actorId: player.id,
+        title: `${player.name} & ${partner.name} Traded!`,
+        detail: `Deal sealed`,
+      });
       break;
     }
 
@@ -1277,10 +1407,24 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
       if (hasAddon(state.config, 'five_six_player') && state.players.length >= 5) {
         state.phase = 'special_building';
         state.specialBuildingPlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
+        const sbPlayer = state.players[state.specialBuildingPlayerIndex];
+        emitNotification(state, {
+          tier: 'toast',
+          category: 'turn',
+          actorId: sbPlayer.id,
+          title: `SPECIAL BUILDING: ${sbPlayer.name}`,
+        });
       } else {
         state.activePlayerIndex = (state.activePlayerIndex + 1) % state.players.length;
         state.turnNumber += 1;
         state.phase = 'pre_roll';
+        const nextP = state.players[state.activePlayerIndex];
+        emitNotification(state, {
+          tier: 'toast',
+          category: 'turn',
+          actorId: nextP.id,
+          title: `${nextP.name}'s Turn`,
+        });
       }
       break;
     }
@@ -1307,6 +1451,7 @@ export function applyAction(prevState: GameState, action: GameAction): GameState
 
   updateLongestRoadAward(state);
   checkVictory(state);
+  emitExpansionAndAwardNotifs(state, action.playerId, prevLogLen, prevAwards, false);
   state.rngState = rng.getState();
   return state;
 }
@@ -1346,6 +1491,101 @@ function executeSteal(state: GameState, thief: PlayerState, victim: PlayerState,
     thief.resources[stolen] += 1;
   }
   appendLog(state, `${thief.name} stole a card from ${victim.name}.`, 'roll', thief.id);
+  emitNotification(state, {
+    tier: 'spotlight',
+    category: 'robber',
+    actorId: thief.id,
+    title: `${thief.name} robbed ${victim.name}!`,
+    detail: 'Stole 1 mystery card',
+    secretForPlayerIds: [thief.id, victim.id],
+    secretDetail: `Stole 1 ${stolen.toUpperCase()}!`,
+    icon: '/assets/cards/card_back_dev.png',
+  });
+}
+
+function emitExpansionAndAwardNotifs(
+  state: GameState,
+  actorId: string,
+  prevLogLen: number,
+  prev: {
+    lr: string | null;
+    la: string | null;
+    hm: string | null;
+    env: string | null;
+    pharaoh: string | null;
+    clean: string | null;
+  },
+  fromModule = true
+): void {
+  if (fromModule && state.log.length > prevLogLen) {
+    const latest = state.log[state.log.length - 1];
+    emitNotification(state, {
+      tier: latest.text.includes('BARBARIAN') || latest.text.includes('DISASTER') || latest.text.includes('Metropolis') ? 'spotlight' : 'toast',
+      category: 'expansion',
+      actorId,
+      title: latest.text,
+    });
+  }
+  if (state.longestRoadOwnerId && state.longestRoadOwnerId !== prev.lr) {
+    const p = getPlayer(state, state.longestRoadOwnerId);
+    emitNotification(state, {
+      tier: 'spotlight',
+      category: 'award',
+      actorId: p.id,
+      title: `${p.name} claimed LONGEST ROAD (+2 VP)!`,
+      icon: '/assets/cards/award_longest_road.png',
+    });
+  }
+  if (state.largestArmyOwnerId && state.largestArmyOwnerId !== prev.la) {
+    const p = getPlayer(state, state.largestArmyOwnerId);
+    emitNotification(state, {
+      tier: 'spotlight',
+      category: 'award',
+      actorId: p.id,
+      title: `${p.name} claimed LARGEST ARMY (+2 VP)!`,
+      icon: '/assets/cards/award_largest_army.png',
+    });
+  }
+  if (state.harbormasterOwnerId && state.harbormasterOwnerId !== prev.hm) {
+    const p = getPlayer(state, state.harbormasterOwnerId);
+    emitNotification(state, {
+      tier: 'spotlight',
+      category: 'award',
+      actorId: p.id,
+      title: `${p.name} claimed HARBORMASTER (+2 VP)!`,
+      icon: '/assets/cards/award_harbormaster.png',
+    });
+  }
+  if (state.expansions.championOfEnvironmentId && state.expansions.championOfEnvironmentId !== prev.env) {
+    const p = getPlayer(state, state.expansions.championOfEnvironmentId);
+    emitNotification(state, {
+      tier: 'spotlight',
+      category: 'award',
+      actorId: p.id,
+      title: `${p.name} is CHAMPION OF ENVIRONMENT (+1 VP)!`,
+      icon: '/assets/cards/award_environment.png',
+    });
+  }
+  if (state.expansions.pharaohBlessingOwnerId && state.expansions.pharaohBlessingOwnerId !== prev.pharaoh) {
+    const p = getPlayer(state, state.expansions.pharaohBlessingOwnerId);
+    emitNotification(state, {
+      tier: 'spotlight',
+      category: 'award',
+      actorId: p.id,
+      title: `${p.name} holds PHARAOH'S BLESSING (+3 VP)!`,
+      icon: '/assets/cards/award_pharaoh.png',
+    });
+  }
+  if (state.expansions.cleanEnergyLeaderId && state.expansions.cleanEnergyLeaderId !== prev.clean) {
+    const p = getPlayer(state, state.expansions.cleanEnergyLeaderId);
+    emitNotification(state, {
+      tier: 'spotlight',
+      category: 'award',
+      actorId: p.id,
+      title: `${p.name} is CLEAN ENERGY LEADER (+1 VP)!`,
+      icon: '/assets/cards/award_clean_energy.png',
+    });
+  }
 }
 
 function transferGoods(

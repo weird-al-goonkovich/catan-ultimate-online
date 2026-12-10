@@ -1,6 +1,8 @@
 # Catan Ultimate Edition (Online Multiplayer + Smart AI Bots + Full Expansion & Map Suite)
 
-A complete, production-grade **Settlers of Catan** web game built as a single-service TypeScript monorepo (`shared/`, `server/`, `client/`) featuring deterministic rules, authoritative anti-cheat Socket.IO multiplayer, expansion-aware strategic AI bots, high-DPI painted tabletop rendering, and one-click Render Blueprint deployment.
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/weird-al-goonkovich/catan-ultimate-online)
+
+A complete, production-grade **Settlers of Catan** web game built as a single-service TypeScript monorepo (`shared/`, `server/`, `client/`) featuring whimsical **Aseprite-style pixel art**, **Daniel Linssen's `m6x11plus`** font (the Balatro font), synchronized pixel action pop-up notifications, deterministic rules, authoritative anti-cheat Socket.IO multiplayer, expansion-aware strategic AI bots, and one-click Render Blueprint deployment.
 
 ## Features
 

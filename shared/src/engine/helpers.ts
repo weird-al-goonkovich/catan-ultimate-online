@@ -7,7 +7,7 @@ import {
   type ResourceType,
   type TradeableGood,
 } from '../types/resources.js';
-import type { GameLogEntry, GameState, PlayerState } from '../types/game.js';
+import type { GameLogEntry, GameNotificationEvent, GameState, PlayerState } from '../types/game.js';
 import type { TerrainType } from '../types/hex.js';
 import { isCitiesAndKnights } from '../expansions/compatibility.js';
 
@@ -236,6 +236,24 @@ export function appendLog(
   });
   if (state.log.length > 250) {
     state.log.splice(0, state.log.length - 250);
+  }
+}
+
+export function emitNotification(
+  state: GameState,
+  event: Omit<GameNotificationEvent, 'id' | 'turn' | 'timestampMs' | 'actorName' | 'actorColor'>
+): void {
+  const actor = event.actorId ? state.players.find((p) => p.id === event.actorId) : undefined;
+  state.notifications.push({
+    ...event,
+    id: `notif_${state.turnNumber}_${state.notifications.length}_${Date.now() % 10000}`,
+    turn: state.turnNumber,
+    timestampMs: Date.now(),
+    actorName: actor?.name,
+    actorColor: actor?.color,
+  });
+  if (state.notifications.length > 40) {
+    state.notifications.splice(0, state.notifications.length - 40);
   }
 }
 

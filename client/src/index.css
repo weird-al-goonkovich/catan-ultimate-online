@@ -1,10 +1,101 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: 'm6x11plus';
+  src: url('/fonts/m6x11plus.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme {
+  --font-sans: 'm6x11plus', monospace;
+  --font-mono: 'm6x11plus', monospace;
+}
+
 @layer base {
+  html, body, #root, button, input, select, textarea {
+    font-family: 'm6x11plus', monospace !important;
+    -webkit-font-smoothing: none;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
   html, body, #root {
     height: 100%;
     margin: 0;
     padding: 0;
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-size: 18px;
+    line-height: 1.15;
+    background-color: #16101b;
+    color: #f7eed6;
   }
+
+  img, canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+}
+
+.pixel-panel {
+  border: 3px solid #16101b;
+  box-shadow: 4px 4px 0px #16101b;
+}
+
+.pixel-btn {
+  border: 2px solid #16101b;
+  box-shadow: 3px 3px 0px #16101b;
+  transition: transform 80ms steps(2), box-shadow 80ms steps(2);
+}
+
+.pixel-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px #16101b;
+}
+
+.pixel-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: 0px 0px 0px #16101b;
+}
+
+.pixel-shadow {
+  text-shadow: 2px 2px 0px rgba(22, 16, 27, 0.85);
+}
+
+@keyframes balatro-float {
+  0%, 100% { transform: translateY(0px) rotate(-0.6deg); }
+  50% { transform: translateY(-3px) rotate(0.6deg); }
+}
+
+.balatro-card {
+  animation: balatro-float 3.2s ease-in-out infinite;
+  transition: transform 140ms cubic-bezier(0.22, 1.4, 0.36, 1), box-shadow 140ms ease;
+  box-shadow: 4px 4px 0px #16101b;
+}
+
+.balatro-card:hover {
+  animation: none;
+  transform: translateY(-10px) scale(1.12) rotate(-2deg);
+  box-shadow: 6px 10px 0px #16101b;
+  z-index: 20;
+}
+
+@keyframes pixel-pop-in {
+  0% { transform: scale(0.75) translateY(-12px); opacity: 0; }
+  65% { transform: scale(1.04) translateY(2px); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+.pixel-pop-in {
+  animation: pixel-pop-in 220ms cubic-bezier(0.22, 1.4, 0.36, 1) forwards;
+}
+
+.crt-scanlines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(22, 16, 27, 0.16) 0px,
+    rgba(22, 16, 27, 0.16) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+  pointer-events: none;
 }

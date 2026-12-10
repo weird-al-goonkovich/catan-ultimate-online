@@ -223,6 +223,31 @@ export interface GameLogEntry {
   category: 'system' | 'roll' | 'build' | 'trade' | 'card' | 'expansion' | 'victory';
 }
 
+export interface FloatingCalloutData {
+  hexId: string;
+  text: string;
+  color: string;
+}
+
+export interface GameNotificationEvent {
+  id: string;
+  turn: number;
+  timestampMs: number;
+  tier: 'spotlight' | 'toast';
+  category: 'roll' | 'trade' | 'build' | 'card' | 'robber' | 'award' | 'turn' | 'expansion';
+  actorId?: string;
+  actorName?: string;
+  actorColor?: PlayerColor;
+  title: string;
+  detail?: string;
+  /** Secret detail shown ONLY to players in secretForPlayerIds (sanitized out for everyone else) */
+  secretForPlayerIds?: string[];
+  secretDetail?: string;
+  icon?: string;
+  dice?: { die1: number; die2: number; sum: number; eventDie?: EventDieFace };
+  floatingCallouts?: FloatingCalloutData[];
+}
+
 export interface ChatMessage {
   id: string;
   senderId: string;
@@ -332,6 +357,7 @@ export interface GameState {
   winnerId: string | null;
   winReason: string | null;
   log: GameLogEntry[];
+  notifications: GameNotificationEvent[];
 }
 
 /**

@@ -55,6 +55,8 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
   const [camera, setCamera] = useState({ zoom: 1, panX: 0, panY: 0 });
   const [assetsTick, setAssetsTick] = useState(0);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const seenNotifsRef = useRef<Set<string>>(new Set());
+  const floatersRef = useRef<Array<{ hexId: string; text: string; color: string; bornMs: number }>>([]);
   const dragRef = useRef<{ dragging: boolean; startX: number; startY: number; panX: number; panY: number; moved: boolean }>({
     dragging: false,
     startX: 0,
@@ -64,10 +66,32 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
     moved: false,
   });
 
-  // Preload all terrain PNGs once
+  // Preload all pixel assets & explicitly load m6x11plus font before drawing
   useEffect(() => {
     preloadBoardAssets(() => setAssetsTick((t) => t + 1));
+    if (typeof document !== 'undefined' && document.fonts) {
+      void document.fonts.load('18px m6x11plus').then(() => setAssetsTick((t) => t + 1));
+    }
   }, []);
+
+  // Spawn rising floating callouts (+1 WOOD, +2 ORE) from structured notifications
+  useEffect(() => {
+    const now = performance.now();
+    for (const n of view.notifications ?? []) {
+      if (seenNotifsRef.current.has(n.id)) continue;
+      seenNotifsRef.current.add(n.id);
+      if (n.floatingCallouts) {
+        n.floatingCallouts.forEach((fc, idx) => {
+          floatersRef.current.push({
+            hexId: fc.hexId,
+            text: fc.text,
+            color: fc.color,
+            bornMs: now + idx * 90,
+          });
+        });
+      }
+    }
+  }, [view.notifications]);
 
   // Esc cancels active placement mode
   useEffect(() => {
@@ -139,33 +163,34 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
       if (!ctx) return;
       ctx.save();
       ctx.scale(dpr, dpr);
+      ctx.imageSmoothingEnabled = false;
 
-      // 1. Warm Sunlit Wood Tabletop Background + Deep Teal Ocean Vignette
+      // 1. Cozy Pixel Wood Tabletop + Vibrant Indie Ocean
       const woodImg = loadImage('/assets/table/wood_table.png');
       if (woodImg) {
-        ctx.drawImage(woodImg, 0, 0, width, height);
-        ctx.fillStyle = 'rgba(18, 56, 74, 0.72)';
-        ctx.fillRect(0, 0, width, height);
+        const pat = ctx.createPattern(woodImg, 'repeat');
+        if (pat) {
+          ctx.fillStyle = pat;
+          ctx.fillRect(0, 0, width, height);
+        }
+        ctx.fillStyle = 'rgba(26, 78, 114, 0.78)';
+        ctx.fillRect(10, 10, width - 20, height - 20);
+        ctx.strokeStyle = '#16101b';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(10, 10, width - 20, height - 20);
       } else {
-        const grad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, Math.max(width, height) * 0.75);
-        grad.addColorStop(0, '#1e6e88');
-        grad.addColorStop(0.65, '#13495e');
-        grad.addColorStop(1, '#1d140c');
-        ctx.fillStyle = grad;
+        ctx.fillStyle = '#1f648e';
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Subtle animated ocean wave glints
-      const phase = timeMs * 0.0012;
-      ctx.strokeStyle = 'rgba(170, 232, 245, 0.09)';
-      ctx.lineWidth = 1.5;
-      for (let i = 0; i < 14; i++) {
-        const wy = ((i * 73 + phase * 18) % (height + 40)) - 20;
-        const wx = ((i * 151) % (width - 80)) + 20 + Math.sin(phase + i) * 14;
-        ctx.beginPath();
-        ctx.moveTo(wx, wy);
-        ctx.quadraticCurveTo(wx + 24, wy - 4, wx + 48, wy);
-        ctx.stroke();
+      // Crisp pixel wave sparkles on ocean
+      const stepPhase = Math.floor(timeMs / 280);
+      ctx.fillStyle = 'rgba(222, 246, 252, 0.28)';
+      for (let i = 0; i < 18; i++) {
+        const wx = Math.floor(((i * 137 + stepPhase * 6) % Math.max(80, width - 48)) + 24);
+        const wy = Math.floor(((i * 89) % Math.max(80, height - 48)) + 24);
+        ctx.fillRect(wx, wy, 8, 2);
+        ctx.fillRect(wx + 4, wy + 2, 6, 2);
       }
 
       const { scale, offsetX, offsetY } = getTransform(width, height);
@@ -203,28 +228,23 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
           ctx.lineWidth = 1;
           ctx.stroke();
         } else {
-          // Coastal shoreline foam glow
-          ctx.save();
-          ctx.shadowColor = 'rgba(220, 245, 248, 0.35)';
-          ctx.shadowBlur = 10;
-          ctx.fillStyle = TERRAIN_FALLBACK_COLORS[hex.terrain] ?? '#666';
-          ctx.fill();
-          ctx.restore();
-
-          // Clip painted texture cleanly into pointy-top hexagon
+          // Draw crisp nearest-neighbor pixel-art pointy-top hex sprite
           const assetPath = TERRAIN_ASSET_PATHS[hex.terrain];
           const tex = assetPath ? loadImage(assetPath) : null;
           if (tex) {
             ctx.save();
-            ctx.clip();
-            ctx.drawImage(tex, c.x - r, c.y - r, r * 2, r * 2);
+            ctx.imageSmoothingEnabled = false;
+            const hexW = r * Math.sqrt(3) * 1.03;
+            const hexH = r * 2.04;
+            ctx.drawImage(tex, Math.round(c.x - hexW / 2), Math.round(c.y - hexH / 2), Math.round(hexW), Math.round(hexH));
             ctx.restore();
+          } else {
+            ctx.fillStyle = TERRAIN_FALLBACK_COLORS[hex.terrain] ?? '#666';
+            ctx.fill();
+            ctx.strokeStyle = '#16101b';
+            ctx.lineWidth = 2;
+            ctx.stroke();
           }
-
-          // Warm inner hex bevel
-          ctx.strokeStyle = 'rgba(248, 232, 198, 0.42)';
-          ctx.lineWidth = Math.max(1.2, scale * 0.032);
-          ctx.stroke();
         }
 
         // Number Chit (aged parchment disc)
@@ -248,8 +268,8 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
           ctx.lineWidth = 1.6;
           ctx.stroke();
 
-          ctx.fillStyle = isHot ? '#c82820' : isFishing ? '#125372' : '#2a1d12';
-          ctx.font = `700 ${Math.round(chitR * 0.95)}px Georgia, serif`;
+          ctx.fillStyle = isHot ? '#d63644' : isFishing ? '#184e70' : '#16101b';
+          ctx.font = `${Math.max(18, Math.round(chitR * 1.15))}px m6x11plus`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(String(tokenNum), c.x, c.y - chitR * 0.12);
@@ -329,13 +349,13 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         ctx.lineWidth = 1.6;
         ctx.stroke();
 
-        ctx.fillStyle = '#332010';
-        ctx.font = `700 ${Math.max(8, Math.round(br * 0.62))}px sans-serif`;
+        ctx.fillStyle = '#16101b';
+        ctx.font = `${Math.max(14, Math.round(br * 0.95))}px m6x11plus`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(v1.harbor === 'generic' ? '3:1' : '2:1', badgeX, badgeY - br * 0.16);
         if (v1.harbor !== 'generic') {
-          ctx.font = `600 ${Math.max(7, Math.round(br * 0.45))}px sans-serif`;
+          ctx.font = `${Math.max(12, Math.round(br * 0.72))}px m6x11plus`;
           ctx.fillText(v1.harbor.slice(0, 4).toUpperCase(), badgeX, badgeY + br * 0.36);
         }
       }
@@ -586,7 +606,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
             ctx.stroke();
 
             ctx.fillStyle = '#fff';
-            ctx.font = `700 ${Math.round(kr * 1.05)}px sans-serif`;
+            ctx.font = `${Math.max(14, Math.round(kr * 1.25))}px m6x11plus`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText(String(v.knight.level), p.x, p.y + 0.5);
@@ -629,7 +649,7 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         ctx.lineWidth = 2.2;
         ctx.stroke();
         ctx.fillStyle = '#fff';
-        ctx.font = `700 ${Math.round(pr * 0.9)}px sans-serif`;
+        ctx.font = `${Math.max(16, Math.round(pr * 1.2))}px m6x11plus`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(label, px, py + 0.5);
@@ -641,6 +661,29 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         drawPawn(view.board.pirateHexId, 0.0, '#111827', '#fbbf24', 'P');
       }
       drawPawn(view.board.merchantHexId, -0.38, '#7e22ce', '#e9d5ff', 'M');
+
+      // 10. Draw Floating Pixel Resource Callouts (+1 WOOD, +2 ORE)
+      const nowPerf = performance.now();
+      floatersRef.current = floatersRef.current.filter((f) => nowPerf - f.bornMs < 1900);
+      for (const fl of floatersRef.current) {
+        const age = nowPerf - fl.bornMs;
+        if (age < 0) continue;
+        const h = view.board.hexes[fl.hexId];
+        if (!h) continue;
+        const hc = toScreen(axialToPixel(h.q, h.r, 1).x, axialToPixel(h.q, h.r, 1).y);
+        const progress = age / 1900;
+        const fy = hc.y - 18 - progress * 44;
+        const alpha = progress > 0.7 ? 1 - (progress - 0.7) / 0.3 : 1;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, alpha);
+        ctx.font = '18px m6x11plus';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#16101b';
+        ctx.fillText(fl.text, hc.x + 2, fy + 2);
+        ctx.fillStyle = fl.color;
+        ctx.fillText(fl.text, hc.x, fy);
+        ctx.restore();
+      }
 
       ctx.restore();
       rafId = requestAnimationFrame(render);

@@ -150,6 +150,14 @@ export function sanitizeGameState(state: GameState, viewerId: string): PlayerGam
     winnerId: state.winnerId,
     winReason: state.winReason,
     log: state.log.slice(-80),
+    notifications: state.notifications.slice(-25).map((n) => {
+      const canSeeSecret = revealAll || !n.secretForPlayerIds || n.secretForPlayerIds.includes(viewerId);
+      const { secretForPlayerIds: _sIds, secretDetail, ...pub } = n;
+      return {
+        ...pub,
+        detail: canSeeSecret && secretDetail ? secretDetail : pub.detail,
+      };
+    }),
   };
 
   for (const mod of getActiveExpansionModules(state.config)) {

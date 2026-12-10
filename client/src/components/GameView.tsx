@@ -15,6 +15,7 @@ import {
   type TradeableGood,
 } from '@catan/shared';
 import { BoardCanvas, type BoardInteractionMode } from '../canvas/BoardCanvas';
+import { ActionNotifications, type NotificationPacing } from './ActionNotifications';
 import { sfx } from '../audio/sfx';
 
 interface GameViewProps {
@@ -55,9 +56,9 @@ const RESOURCE_META: Record<ResourceType, { label: string; img: string; accent: 
 };
 
 const COMMODITY_META = {
-  cloth: { label: 'Cloth', img: '/assets/icons/cloth.png' },
-  coin: { label: 'Coin', img: '/assets/icons/coin.png' },
-  paper: { label: 'Paper', img: '/assets/icons/paper.png' },
+  cloth: { label: 'Cloth', img: '/assets/cards/cloth.png' },
+  coin: { label: 'Coin', img: '/assets/cards/coin.png' },
+  paper: { label: 'Paper', img: '/assets/cards/paper.png' },
 } as const;
 
 export const GameView: React.FC<GameViewProps> = ({
@@ -78,6 +79,8 @@ export const GameView: React.FC<GameViewProps> = ({
   const [showLog, setShowLog] = useState(true);
   const [showRules, setShowRules] = useState(false);
   const [muted, setMuted] = useState(sfx.muted);
+  const [notifPacing, setNotifPacing] = useState<NotificationPacing>('normal');
+  const [crtEnabled, setCrtEnabled] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [movePirateChoice, setMovePirateChoice] = useState(false);
 
@@ -248,9 +251,11 @@ export const GameView: React.FC<GameViewProps> = ({
   void isLandTerrain;
 
   return (
-    <div className="h-screen w-screen flex flex-col bg-[#16100b] text-amber-50 overflow-hidden">
+    <div className="h-screen w-screen flex flex-col bg-[#16101b] text-[#f7eed6] overflow-hidden relative">
+      {crtEnabled && <div className="crt-scanlines fixed inset-0 z-50" />}
+      <ActionNotifications notifications={view.notifications ?? []} pacing={notifPacing} isCK={isCK} />
       {/* TOP BAR: Player Dashboard + Match Controls */}
-      <header className="shrink-0 bg-[#21160e] border-b border-amber-800/40 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+      <header className="shrink-0 bg-[#2a1f36] border-b-[3px] border-[#16101b] px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">
         <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={onExit}
@@ -317,26 +322,42 @@ export const GameView: React.FC<GameViewProps> = ({
             </span>
           )}
           <button
+            onClick={() =>
+              setNotifPacing((p) => (p === 'normal' ? 'fast' : p === 'fast' ? 'important' : 'normal'))
+            }
+            className="pixel-btn px-2 py-0.5 bg-[#3b2c4d] text-[#f7eed6] text-[18px] cursor-pointer"
+            title="Notification Pacing"
+          >
+            Notif: {notifPacing}
+          </button>
+          <button
+            onClick={() => setCrtEnabled((v) => !v)}
+            className={`pixel-btn px-2 py-0.5 text-[18px] cursor-pointer ${crtEnabled ? 'bg-[#4e9442] text-white' : 'bg-[#3b2c4d] text-[#f7eed6]'}`}
+            title="Toggle optional CRT scanlines"
+          >
+            CRT
+          </button>
+          <button
             onClick={() => {
               sfx.muted = !muted;
               setMuted(sfx.muted);
             }}
-            className="px-2 py-1 rounded-lg bg-[#160f0a] border border-amber-800/50 text-xs cursor-pointer"
+            className="pixel-btn px-2 py-0.5 bg-[#3b2c4d] text-[18px] cursor-pointer"
             title="Toggle Audio"
           >
-            {muted ? '🔇' : '🔊'}
+            {muted ? 'MUTE' : 'SFX'}
           </button>
           <button
             onClick={() => setShowRules((v) => !v)}
-            className="px-2.5 py-1 rounded-lg bg-[#160f0a] border border-amber-800/50 text-xs font-medium cursor-pointer"
+            className="pixel-btn px-2.5 py-0.5 bg-[#3b2c4d] text-[18px] cursor-pointer"
           >
             Costs
           </button>
           <button
             onClick={() => setShowLog((v) => !v)}
-            className="px-2.5 py-1 rounded-lg bg-[#160f0a] border border-amber-800/50 text-xs font-medium cursor-pointer"
+            className="pixel-btn px-2.5 py-0.5 bg-[#3b2c4d] text-[18px] cursor-pointer"
           >
-            {showLog ? 'Hide Log' : 'Log & Chat'}
+            {showLog ? 'Hide Log' : 'Log'}
           </button>
         </div>
       </header>
@@ -617,36 +638,38 @@ export const GameView: React.FC<GameViewProps> = ({
 
       {/* BOTTOM HUD: Hand Tray + Dice + Context Action Bar */}
       <footer className="shrink-0 bg-[#21160e] border-t border-amber-800/40 px-3 py-2 flex flex-wrap items-center justify-between gap-3">
-        {/* Hand Cards (Resources + Commodities) */}
-        <div className="flex items-center gap-1.5">
-          {ALL_RESOURCES.map((r) => {
+        {/* Hand Cards (Balatro-style floating 71x95 pixel cards) */}
+        <div className="flex items-center gap-2">
+          {ALL_RESOURCES.map((r, i) => {
             const count = me.resources?.[r] ?? 0;
             const meta = RESOURCE_META[r];
             return (
               <div
                 key={r}
-                className={`relative w-12 h-16 rounded-lg overflow-hidden border-2 ${meta.accent} bg-[#140e09] shadow-md transition-transform hover:-translate-y-1`}
+                style={{ animationDelay: `${i * 180}ms` }}
+                className="balatro-card relative w-[52px] h-[70px] bg-[#16101b] select-none cursor-pointer"
                 title={`${meta.label}: ${count}`}
               >
-                <img src={meta.img} alt={meta.label} className="w-full h-full object-cover opacity-90" />
-                <div className="absolute bottom-0 inset-x-0 bg-black/75 text-center text-[11px] font-extrabold text-amber-100 leading-tight py-0.5">
+                <img src={meta.img} alt={meta.label} className="w-full h-full object-contain" />
+                <div className="absolute -top-2 -right-2 min-w-[22px] px-1 bg-[#16101b] border-2 border-[#f7eed6] text-center text-[18px] leading-none text-[#ffe060] pixel-shadow">
                   {count}
                 </div>
               </div>
             );
           })}
           {isCK &&
-            ALL_COMMODITIES.map((c) => {
+            ALL_COMMODITIES.map((c, i) => {
               const count = me.commodities?.[c] ?? 0;
               const meta = COMMODITY_META[c];
               return (
                 <div
                   key={c}
-                  className="relative w-11 h-11 rounded-full overflow-hidden border-2 border-amber-400/70 bg-[#140e09] shadow"
+                  style={{ animationDelay: `${(i + 5) * 180}ms` }}
+                  className="balatro-card relative w-[46px] h-[62px] bg-[#16101b] select-none"
                   title={`${meta.label}: ${count}`}
                 >
-                  <img src={meta.img} alt={meta.label} className="w-full h-full object-cover" />
-                  <span className="absolute bottom-0 inset-x-0 bg-black/80 text-center text-[10px] font-bold text-amber-200">
+                  <img src={meta.img} alt={meta.label} className="w-full h-full object-contain" />
+                  <span className="absolute -top-2 -right-2 min-w-[20px] px-1 bg-[#16101b] border-2 border-[#ffe060] text-center text-[18px] leading-none text-[#ffe060]">
                     {count}
                   </span>
                 </div>
@@ -654,31 +677,31 @@ export const GameView: React.FC<GameViewProps> = ({
             })}
         </div>
 
-        {/* Dice Tray */}
+        {/* Pixel Dice Tray */}
         <div className="flex items-center gap-2">
           {view.lastRoll && (
-            <div className="flex items-center gap-1.5 bg-[#140e09] border border-amber-800/60 px-2.5 py-1.5 rounded-xl">
-              <span className="w-7 h-7 rounded bg-amber-100 text-amber-950 font-black flex items-center justify-center text-sm shadow">
-                {view.lastRoll.die1}
-              </span>
-              <span className={`w-7 h-7 rounded font-black flex items-center justify-center text-sm shadow ${isCK ? 'bg-red-600 text-white' : 'bg-amber-100 text-amber-950'}`}>
-                {view.lastRoll.die2}
-              </span>
+            <div className="pixel-panel flex items-center gap-2 bg-[#16101b] px-2.5 py-1">
+              <img src={`/assets/pieces/dice_${view.lastRoll.die1}.png`} alt={`Die ${view.lastRoll.die1}`} className="w-8 h-8" />
+              <img
+                src={`/assets/pieces/${isCK ? 'dice_red_' : 'dice_'}${view.lastRoll.die2}.png`}
+                alt={`Die ${view.lastRoll.die2}`}
+                className="w-8 h-8"
+              />
               {view.lastRoll.eventDie && (
-                <span className="px-2 py-1 rounded bg-amber-900/80 text-[10px] font-bold uppercase text-amber-200">
+                <span className="px-2 py-0.5 bg-[#3b2c4d] text-[18px] uppercase text-[#ffe060]">
                   {view.lastRoll.eventDie}
                 </span>
               )}
-              <span className="text-xs font-bold text-amber-300 ml-1">= {view.lastRoll.sum}</span>
+              <span className="text-[18px] text-[#ffe060] pixel-shadow">= {view.lastRoll.sum}</span>
             </div>
           )}
 
           {view.phase === 'pre_roll' && isMyTurn && (
             <button
               onClick={() => dispatch({ type: 'ROLL_DICE', playerId: me.id })}
-              className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-extrabold text-sm shadow-lg cursor-pointer animate-pulse"
+              className="pixel-btn px-5 py-1.5 bg-[#f4c02a] hover:bg-[#ffe060] text-[#16101b] text-[18px] cursor-pointer"
             >
-              🎲 Roll Dice
+              ROLL DICE
             </button>
           )}
         </div>
@@ -819,29 +842,53 @@ export const GameView: React.FC<GameViewProps> = ({
         </div>
       </footer>
 
-      {/* INCOMING DOMESTIC TRADE BANNER */}
+      {/* INCOMING INTERACTIVE PIXEL TRADE OFFER POP-UP */}
       {incomingTrades.length > 0 && (
-        <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-30 bg-[#23170e] border-2 border-amber-400 rounded-2xl p-4 shadow-2xl flex items-center gap-4">
-          <div className="text-xs">
-            <div className="font-bold text-amber-200">
-              Trade Proposal from {view.players.find((p) => p.id === incomingTrades[0].fromPlayerId)?.name}
+        <div className="pixel-pop-in pixel-panel fixed bottom-24 left-1/2 -translate-x-1/2 z-40 bg-[#2a1f36] p-4 flex flex-wrap items-center gap-4">
+          <div className="text-[18px]">
+            <div className="text-[#ffe060] pixel-shadow">
+              TRADE OFFER: {view.players.find((p) => p.id === incomingTrades[0].fromPlayerId)?.name}
             </div>
-            <div className="text-amber-100/80 mt-0.5">
-              Offers: {JSON.stringify(incomingTrades[0].offering)} • Wants: {JSON.stringify(incomingTrades[0].requesting)}
+            <div className="flex items-center gap-2 mt-1">
+              <span>Offers:</span>
+              {Object.entries(incomingTrades[0].offering).map(([g, amt]) => (
+                <span key={g} className="inline-flex items-center gap-1 bg-[#16101b] px-1.5 py-0.5">
+                  <img src={`/assets/cards/${g}.png`} alt={g} className="w-5 h-7" />
+                  <span>{amt}</span>
+                </span>
+              ))}
+              <span>⇄ Wants:</span>
+              {Object.entries(incomingTrades[0].requesting).map(([g, amt]) => (
+                <span key={g} className="inline-flex items-center gap-1 bg-[#16101b] px-1.5 py-0.5">
+                  <img src={`/assets/cards/${g}.png`} alt={g} className="w-5 h-7" />
+                  <span>{amt}</span>
+                </span>
+              ))}
             </div>
           </div>
-          <button
-            onClick={() => dispatch({ type: 'RESPOND_TRADE', playerId: me.id, tradeId: incomingTrades[0].id, accept: true })}
-            className="px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-bold cursor-pointer"
-          >
-            Accept
-          </button>
-          <button
-            onClick={() => dispatch({ type: 'RESPOND_TRADE', playerId: me.id, tradeId: incomingTrades[0].id, accept: false })}
-            className="px-3 py-1.5 rounded-lg bg-rose-700 text-xs font-bold cursor-pointer"
-          >
-            Decline
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => dispatch({ type: 'RESPOND_TRADE', playerId: me.id, tradeId: incomingTrades[0].id, accept: true })}
+              className="pixel-btn px-3 py-1 bg-[#4e9442] text-white text-[18px] cursor-pointer"
+            >
+              ACCEPT
+            </button>
+            <button
+              onClick={() => dispatch({ type: 'RESPOND_TRADE', playerId: me.id, tradeId: incomingTrades[0].id, accept: false })}
+              className="pixel-btn px-3 py-1 bg-[#d63644] text-white text-[18px] cursor-pointer"
+            >
+              DECLINE
+            </button>
+            <button
+              onClick={() => {
+                dispatch({ type: 'RESPOND_TRADE', playerId: me.id, tradeId: incomingTrades[0].id, accept: false });
+                setShowTrade(true);
+              }}
+              className="pixel-btn px-3 py-1 bg-[#f4c02a] text-[#16101b] text-[18px] cursor-pointer"
+            >
+              COUNTER
+            </button>
+          </div>
         </div>
       )}
 
