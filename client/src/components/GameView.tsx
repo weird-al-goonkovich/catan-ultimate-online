@@ -255,45 +255,46 @@ export const GameView: React.FC<GameViewProps> = ({
       {crtEnabled && <div className="crt-scanlines fixed inset-0 z-50" />}
       <ActionNotifications notifications={view.notifications ?? []} pacing={notifPacing} isCK={isCK} />
       {/* TOP BAR: Player Dashboard + Match Controls */}
-      <header className="shrink-0 bg-[#2a1f36] border-b-[3px] border-[#16101b] px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">
-        <div className="flex items-center gap-2 shrink-0">
+      <header className="shrink-0 bg-[#2a1f36] border-b-[3px] border-[#16101b] px-3 py-2 flex items-center justify-between gap-3 overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             onClick={onExit}
-            className="px-2.5 py-1 rounded-lg bg-amber-950/90 hover:bg-amber-900 border border-amber-700/50 text-xs font-semibold text-amber-200 cursor-pointer"
+            className="pixel-btn px-3 py-1 bg-[#3b2c4d] hover:bg-[#4d3a63] text-[16px] text-[#ffe060] whitespace-nowrap cursor-pointer"
           >
             ← Lobby
           </button>
-          <div className="text-xs leading-tight hidden sm:block">
-            <div className="font-bold text-amber-200">{PRIMARY_MODES[view.config.mode].shortName}</div>
-            <div className="text-[10px] text-amber-200/60">
+          <div className="leading-snug hidden sm:block whitespace-nowrap">
+            <div className="text-[18px] text-[#ffe060] pixel-shadow">{PRIMARY_MODES[view.config.mode].shortName}</div>
+            <div className="text-[14px] text-[#f7eed6]/80 tracking-[0.06em]">
               Turn {view.turnNumber} • Target {view.config.vpTarget} VP {roomCode ? `• Room ${roomCode}` : ''}
             </div>
           </div>
         </div>
 
         {/* Opponent & Self Roster Pills */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {view.players.map((p) => {
             const pal = PLAYER_COLOR_PALETTE[p.color];
             const isActive = activePlayer?.id === p.id;
             return (
               <div
                 key={p.id}
-                className={`flex items-center gap-2 px-2.5 py-1 rounded-xl border text-xs transition ${
+                className={`shrink-0 flex items-center gap-2.5 px-3 py-1.5 rounded-lg border-2 transition ${
                   isActive
-                    ? 'bg-amber-600/25 border-amber-400 shadow-md'
-                    : 'bg-[#160f0a]/90 border-amber-900/40'
+                    ? 'bg-[#46315c] border-[#ffe060] shadow-md'
+                    : 'bg-[#1b1424]/95 border-[#16101b]'
                 }`}
               >
-                <span className="w-3 h-3 rounded-full shrink-0 border border-white/60" style={{ backgroundColor: pal.hex }} />
-                <div className="leading-tight">
-                  <div className="font-bold text-amber-100 flex items-center gap-1">
-                    <span className="max-w-[85px] truncate">{p.name}</span>
-                    {!p.connected && <span className="text-[9px] text-rose-400">(DC)</span>}
+                <span className="w-3.5 h-3.5 rounded-full shrink-0 border-2 border-[#f7eed6]/80" style={{ backgroundColor: pal.hex }} />
+                <div className="leading-tight whitespace-nowrap">
+                  <div className="text-[16px] text-[#f7eed6] flex items-center gap-1.5 pixel-shadow">
+                    <span className="max-w-[125px] truncate">{p.name}</span>
+                    {!p.connected && <span className="text-[14px] text-rose-400">(DC)</span>}
                   </div>
-                  <div className="text-[10px] text-amber-200/70 flex items-center gap-1.5">
-                    <span className="font-bold text-amber-300">{p.id === me.id ? p.totalVp : p.visibleVp} VP</span>
-                    <span>• {p.resourceCount + p.commodityCount} cards</span>
+                  <div className="text-[14px] text-[#f7eed6]/80 flex items-center gap-1.5 whitespace-nowrap tracking-[0.06em]">
+                    <span className="text-[#ffe060]">{p.id === me.id ? p.totalVp : p.visibleVp} VP</span>
+                    <span>•</span>
+                    <span>{p.resourceCount + p.commodityCount} cards</span>
                     {view.longestRoadOwnerId === p.id && <span title="Longest Road (+2 VP)">🛣️</span>}
                     {view.largestArmyOwnerId === p.id && <span title="Largest Army (+2 VP)">⚔️</span>}
                     {view.harbormasterOwnerId === p.id && <span title="Harbormaster (+2 VP)">⚓</span>}
@@ -304,7 +305,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 {isOnline && isHost && !p.connected && p.kind === 'human' && onReplaceWithBot && (
                   <button
                     onClick={() => onReplaceWithBot(p.seatIndex)}
-                    className="px-1.5 py-0.5 rounded bg-amber-700 hover:bg-amber-600 text-[10px] font-bold cursor-pointer"
+                    className="pixel-btn px-2 py-0.5 bg-amber-600 text-[#16101b] text-[14px] whitespace-nowrap cursor-pointer"
                   >
                     → Bot
                   </button>
@@ -582,31 +583,31 @@ export const GameView: React.FC<GameViewProps> = ({
 
         {/* Collapsible Game Log + Room Chat */}
         {showLog && (
-          <aside className="w-72 shrink-0 bg-[#1e140d] border border-amber-800/40 rounded-xl flex flex-col overflow-hidden">
-            <div className="px-3 py-2 border-b border-amber-900/50 text-xs font-bold text-amber-300 uppercase tracking-wider">
+          <aside className="w-80 shrink-0 pixel-panel bg-[#22192d] flex flex-col overflow-hidden">
+            <div className="px-3.5 py-2 border-b-2 border-[#16101b] text-[18px] text-[#ffe060] uppercase tracking-[0.08em] pixel-shadow">
               Game Log & Chat
             </div>
-            <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5 text-[11px]">
+            <div className="flex-1 overflow-y-auto p-3 space-y-2 text-[16px] leading-relaxed">
               {view.log.slice(-40).map((entry) => (
-                <div key={entry.id} className="text-amber-100/85 leading-snug">
-                  <span className="text-amber-500/70 mr-1">[T{entry.turn}]</span>
+                <div key={entry.id} className="text-[#f7eed6]/90">
+                  <span className="text-[#ffe060]/80 mr-1.5">[T{entry.turn}]</span>
                   {entry.text}
                 </div>
               ))}
               {chatMessages.map((m) => (
-                <div key={m.id} className="bg-amber-950/60 border border-amber-800/40 rounded px-2 py-1">
-                  <span className="font-bold text-amber-300">{m.senderName}: </span>
-                  <span className="text-amber-50">{m.text}</span>
+                <div key={m.id} className="bg-[#2e223d] border-2 border-[#16101b] px-2.5 py-1.5">
+                  <span className="text-[#ffe060]">{m.senderName}: </span>
+                  <span className="text-[#f7eed6]">{m.text}</span>
                 </div>
               ))}
             </div>
-            <div className="p-2 border-t border-amber-900/50 space-y-1.5">
-              <div className="flex gap-1">
+            <div className="p-2.5 border-t-2 border-[#16101b] space-y-2">
+              <div className="flex gap-1.5">
                 {['👍', '🎲', '🤝', '🔥', '😂'].map((em) => (
                   <button
                     key={em}
                     onClick={() => onSendChat(em, true)}
-                    className="flex-1 py-0.5 rounded bg-[#140e09] hover:bg-amber-900/40 text-xs cursor-pointer"
+                    className="pixel-btn flex-1 py-0.5 bg-[#16101b] hover:bg-[#3b2c4d] text-[16px] cursor-pointer"
                   >
                     {em}
                   </button>
@@ -619,15 +620,15 @@ export const GameView: React.FC<GameViewProps> = ({
                   onSendChat(chatInput.trim(), false);
                   setChatInput('');
                 }}
-                className="flex gap-1"
+                className="flex gap-1.5"
               >
                 <input
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
                   placeholder="Chat..."
-                  className="flex-1 px-2 py-1 rounded bg-[#140e09] border border-amber-800/50 text-xs text-amber-100"
+                  className="flex-1 px-2.5 py-1 bg-[#16101b] border-2 border-[#46355a] text-[16px] text-[#f7eed6]"
                 />
-                <button className="px-2.5 py-1 rounded bg-amber-700 hover:bg-amber-600 text-xs font-bold cursor-pointer">
+                <button className="pixel-btn px-3 py-1 bg-[#f4c02a] hover:bg-[#ffe060] text-[#16101b] text-[16px] cursor-pointer">
                   Send
                 </button>
               </form>

@@ -255,10 +255,10 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
           ctx.stroke();
         }
 
-        // Number Chit (aged parchment disc)
+        // Number Chit (aged parchment disc with crisp spacing between digit and pips)
         const tokenNum = hex.numberToken ?? hex.fishingNumber;
         if (tokenNum != null && !hex.flooded) {
-          const chitR = Math.max(11, scale * 0.31);
+          const chitR = Math.max(14, scale * 0.34);
           const isFishing = hex.numberToken == null && hex.fishingNumber != null;
           const isHot = tokenNum === 6 || tokenNum === 8;
 
@@ -277,18 +277,19 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
           ctx.stroke();
 
           ctx.fillStyle = isHot ? '#d63644' : isFishing ? '#184e70' : '#16101b';
-          ctx.font = `${Math.max(18, Math.round(chitR * 1.15))}px m6x11plus`;
+          const numFontPx = Math.max(16, Math.round(chitR * 0.98));
+          ctx.font = `${numFontPx}px m6x11plus`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(String(tokenNum), c.x, c.y - chitR * 0.12);
+          ctx.fillText(String(tokenNum), c.x, c.y - chitR * 0.18);
 
-          // Pip dots
+          // Pip dots cleanly separated below digit
           const pips = getPipCount(tokenNum);
-          const dotSpacing = Math.max(3, chitR * 0.24);
+          const dotSpacing = Math.max(3.5, chitR * 0.24);
           const startX = c.x - ((pips - 1) * dotSpacing) / 2;
           for (let d = 0; d < pips; d++) {
             ctx.beginPath();
-            ctx.arc(startX + d * dotSpacing, c.y + chitR * 0.48, Math.max(1.3, chitR * 0.09), 0, Math.PI * 2);
+            ctx.arc(startX + d * dotSpacing, c.y + chitR * 0.56, Math.max(1.5, chitR * 0.085), 0, Math.PI * 2);
             ctx.fill();
           }
         }
@@ -347,24 +348,44 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         ctx.lineTo(p2.x, p2.y);
         ctx.stroke();
 
-        // Harbor badge
-        const br = Math.max(10, scale * 0.24);
+        // Clean Harbor Pill Badge (zero overlap between ratio and resource tag)
+        const isGeneric = v1.harbor === 'generic';
+        const shortTag: Record<string, string> = {
+          wood: 'WOOD',
+          brick: 'BRK',
+          wool: 'WOOL',
+          grain: 'GRN',
+          ore: 'ORE',
+        };
+        const pillW = isGeneric ? Math.max(32, scale * 0.56) : Math.max(42, scale * 0.74);
+        const pillH = isGeneric ? Math.max(22, scale * 0.38) : Math.max(32, scale * 0.58);
+        const rx = badgeX - pillW / 2;
+        const ry = badgeY - pillH / 2;
+
+        ctx.save();
+        ctx.shadowColor = 'rgba(0,0,0,0.45)';
+        ctx.shadowBlur = 4;
         ctx.beginPath();
-        ctx.arc(badgeX, badgeY, br, 0, Math.PI * 2);
+        ctx.roundRect(rx, ry, pillW, pillH, 7);
         ctx.fillStyle = '#f8ecd4';
         ctx.fill();
+        ctx.restore();
         ctx.strokeStyle = '#6f4a24';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.stroke();
 
         ctx.fillStyle = '#16101b';
-        ctx.font = `${Math.max(14, Math.round(br * 0.95))}px m6x11plus`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(v1.harbor === 'generic' ? '3:1' : '2:1', badgeX, badgeY - br * 0.16);
-        if (v1.harbor !== 'generic') {
-          ctx.font = `${Math.max(12, Math.round(br * 0.72))}px m6x11plus`;
-          ctx.fillText(v1.harbor.slice(0, 4).toUpperCase(), badgeX, badgeY + br * 0.36);
+        if (isGeneric) {
+          ctx.font = `${Math.max(14, Math.round(pillH * 0.62))}px m6x11plus`;
+          ctx.fillText('3:1', badgeX, badgeY + 1);
+        } else {
+          ctx.font = `${Math.max(14, Math.round(pillH * 0.44))}px m6x11plus`;
+          ctx.fillText('2:1', badgeX, badgeY - pillH * 0.21);
+          ctx.fillStyle = '#6b3e16';
+          ctx.font = `${Math.max(13, Math.round(pillH * 0.38))}px m6x11plus`;
+          ctx.fillText(shortTag[v1.harbor] ?? v1.harbor.slice(0, 3).toUpperCase(), badgeX, badgeY + pillH * 0.25);
         }
       }
 
@@ -850,41 +871,41 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
         }}
       />
 
-      {/* Interaction Banner */}
+      {/* Phase Prompt Pill — anchored cleanly top-center, separate from zoom/cancel */}
       {interaction.kind !== 'none' && (
-        <div className="absolute top-3 left-1/2 -translate-x-1/2 bg-amber-950/90 border border-amber-400/70 text-amber-100 px-4 py-1.5 rounded-full text-sm font-semibold shadow-lg flex items-center gap-3 backdrop-blur-sm">
-          <span className="inline-block w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+        <div className="pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 z-20 pixel-panel bg-[#2a1f36]/95 text-[#ffe060] px-5 py-1.5 text-[22px] leading-snug whitespace-nowrap flex items-center gap-2.5 pixel-shadow">
+          <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#ffe060] animate-ping shrink-0" />
           <span>{interaction.label}</span>
-          {onCancelInteraction && (
-            <button
-              onClick={onCancelInteraction}
-              className="text-xs px-2 py-0.5 rounded bg-amber-800/80 hover:bg-amber-700 text-amber-100 cursor-pointer"
-            >
-              Esc / Cancel
-            </button>
-          )}
         </div>
       )}
 
-      {/* Camera Reset Control */}
-      <div className="absolute top-3 right-3 flex gap-1.5">
+      {/* Camera & Cancel Controls — anchored separately in bottom-right corner so they never collide */}
+      <div className="absolute bottom-3 right-3 z-20 flex items-center gap-1.5">
+        {interaction.kind !== 'none' && onCancelInteraction && (
+          <button
+            onClick={onCancelInteraction}
+            className="pixel-btn px-3 py-1 bg-[#922e24] hover:bg-[#b53a2d] text-[#f7eed6] text-[16px] whitespace-nowrap cursor-pointer"
+          >
+            Esc / Cancel
+          </button>
+        )}
         <button
           onClick={() => setCamera((c) => ({ ...c, zoom: Math.min(2.4, c.zoom * 1.18) }))}
-          className="px-2.5 py-1 rounded-lg bg-[#1d140c]/85 hover:bg-[#2c1e12] border border-amber-700/50 text-amber-100 text-xs font-bold cursor-pointer"
+          className="pixel-btn px-3 py-1 bg-[#2a1f36]/95 hover:bg-[#3b2c4d] text-[#f7eed6] text-[16px] cursor-pointer"
           title="Zoom In"
         >
           +
         </button>
         <button
           onClick={() => setCamera((c) => ({ ...c, zoom: Math.max(0.6, c.zoom * 0.85) }))}
-          className="px-2.5 py-1 rounded-lg bg-[#1d140c]/85 hover:bg-[#2c1e12] border border-amber-700/50 text-amber-100 text-xs font-bold cursor-pointer"
+          className="pixel-btn px-3 py-1 bg-[#2a1f36]/95 hover:bg-[#3b2c4d] text-[#f7eed6] text-[16px] cursor-pointer"
           title="Zoom Out"
         >
           −
         </button>
         <button
           onClick={() => setCamera({ zoom: 1, panX: 0, panY: 0 })}
-          className="px-2.5 py-1 rounded-lg bg-[#1d140c]/85 hover:bg-[#2c1e12] border border-amber-700/50 text-amber-100 text-xs font-medium cursor-pointer"
+          className="pixel-btn px-3 py-1 bg-[#2a1f36]/95 hover:bg-[#3b2c4d] text-[#f7eed6] text-[16px] whitespace-nowrap cursor-pointer"
         >
           Reset View
         </button>
