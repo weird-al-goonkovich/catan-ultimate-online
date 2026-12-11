@@ -1,18 +1,18 @@
 import type { TerrainType } from '@catan/shared';
 
 export const TERRAIN_ASSET_PATHS: Partial<Record<TerrainType, string>> = {
-  forest: '/assets/tiles/forest.png',
-  hills: '/assets/tiles/hills.png',
-  pasture: '/assets/tiles/pasture.png',
-  fields: '/assets/tiles/fields.png',
-  mountains: '/assets/tiles/mountains.png',
-  desert: '/assets/tiles/desert.png',
-  gold_field: '/assets/tiles/gold_field.png',
-  oil_field: '/assets/tiles/oil_field.png',
-  fog: '/assets/tiles/fog_tile.png',
-  lake: '/assets/tiles/lake_hex.png',
-  pirate_lair: '/assets/tiles/pirate_lair.png',
-  spice_hex: '/assets/tiles/spice_hex.png',
+  forest: '/assets/hexes/forest.png',
+  hills: '/assets/hexes/hills.png',
+  pasture: '/assets/hexes/pasture.png',
+  fields: '/assets/hexes/fields.png',
+  mountains: '/assets/hexes/mountains.png',
+  desert: '/assets/hexes/desert.png',
+  gold_field: '/assets/hexes/gold_field.png',
+  oil_field: '/assets/hexes/oil_field.png',
+  fog: '/assets/hexes/fog_tile.png',
+  lake: '/assets/hexes/lake_hex.png',
+  pirate_lair: '/assets/hexes/pirate_lair.png',
+  spice_hex: '/assets/hexes/spice_hex.png',
 };
 
 export const TERRAIN_FALLBACK_COLORS: Record<TerrainType, string> = {

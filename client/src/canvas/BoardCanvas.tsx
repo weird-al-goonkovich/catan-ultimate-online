@@ -163,34 +163,35 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
       if (!ctx) return;
       ctx.save();
       ctx.scale(dpr, dpr);
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
-      // 1. Cozy Pixel Wood Tabletop + Vibrant Indie Ocean
+      // 1. Warm Sunlit Wood Tabletop Background + Deep Teal Ocean Vignette
       const woodImg = loadImage('/assets/table/wood_table.png');
       if (woodImg) {
-        const pat = ctx.createPattern(woodImg, 'repeat');
-        if (pat) {
-          ctx.fillStyle = pat;
-          ctx.fillRect(0, 0, width, height);
-        }
-        ctx.fillStyle = 'rgba(26, 78, 114, 0.78)';
-        ctx.fillRect(10, 10, width - 20, height - 20);
-        ctx.strokeStyle = '#16101b';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(10, 10, width - 20, height - 20);
+        ctx.drawImage(woodImg, 0, 0, width, height);
+        ctx.fillStyle = 'rgba(18, 56, 74, 0.72)';
+        ctx.fillRect(0, 0, width, height);
       } else {
-        ctx.fillStyle = '#1f648e';
+        const grad = ctx.createRadialGradient(width / 2, height / 2, 40, width / 2, height / 2, Math.max(width, height) * 0.75);
+        grad.addColorStop(0, '#1e6e88');
+        grad.addColorStop(0.65, '#13495e');
+        grad.addColorStop(1, '#1d140c');
+        ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
       }
 
-      // Crisp pixel wave sparkles on ocean
-      const stepPhase = Math.floor(timeMs / 280);
-      ctx.fillStyle = 'rgba(222, 246, 252, 0.28)';
-      for (let i = 0; i < 18; i++) {
-        const wx = Math.floor(((i * 137 + stepPhase * 6) % Math.max(80, width - 48)) + 24);
-        const wy = Math.floor(((i * 89) % Math.max(80, height - 48)) + 24);
-        ctx.fillRect(wx, wy, 8, 2);
-        ctx.fillRect(wx + 4, wy + 2, 6, 2);
+      // Subtle animated ocean wave glints
+      const phase = timeMs * 0.0012;
+      ctx.strokeStyle = 'rgba(170, 232, 245, 0.1)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 14; i++) {
+        const wy = ((i * 73 + phase * 18) % (height + 40)) - 20;
+        const wx = ((i * 151) % Math.max(80, width - 80)) + 20 + Math.sin(phase + i) * 14;
+        ctx.beginPath();
+        ctx.moveTo(wx, wy);
+        ctx.quadraticCurveTo(wx + 24, wy - 4, wx + 48, wy);
+        ctx.stroke();
       }
 
       const { scale, offsetX, offsetY } = getTransform(width, height);
@@ -228,23 +229,30 @@ export const BoardCanvas: React.FC<BoardCanvasProps> = ({
           ctx.lineWidth = 1;
           ctx.stroke();
         } else {
-          // Draw crisp nearest-neighbor pixel-art pointy-top hex sprite
+          // Coastal shoreline foam glow
+          ctx.save();
+          ctx.shadowColor = 'rgba(220, 245, 248, 0.35)';
+          ctx.shadowBlur = 10;
+          ctx.fillStyle = TERRAIN_FALLBACK_COLORS[hex.terrain] ?? '#666';
+          ctx.fill();
+          ctx.restore();
+
+          // Clip painted AI texture cleanly into pointy-top hexagon with high-quality smooth scaling
           const assetPath = TERRAIN_ASSET_PATHS[hex.terrain];
           const tex = assetPath ? loadImage(assetPath) : null;
           if (tex) {
             ctx.save();
-            ctx.imageSmoothingEnabled = false;
-            const hexW = r * Math.sqrt(3) * 1.03;
-            const hexH = r * 2.04;
-            ctx.drawImage(tex, Math.round(c.x - hexW / 2), Math.round(c.y - hexH / 2), Math.round(hexW), Math.round(hexH));
+            ctx.clip();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.drawImage(tex, c.x - r, c.y - r, r * 2, r * 2);
             ctx.restore();
-          } else {
-            ctx.fillStyle = TERRAIN_FALLBACK_COLORS[hex.terrain] ?? '#666';
-            ctx.fill();
-            ctx.strokeStyle = '#16101b';
-            ctx.lineWidth = 2;
-            ctx.stroke();
           }
+
+          // Warm inner hex bevel
+          ctx.strokeStyle = 'rgba(248, 232, 198, 0.48)';
+          ctx.lineWidth = Math.max(1.4, scale * 0.034);
+          ctx.stroke();
         }
 
         // Number Chit (aged parchment disc)

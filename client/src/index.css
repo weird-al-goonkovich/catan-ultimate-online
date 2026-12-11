@@ -29,11 +29,11 @@
     background-color: #16101b;
     color: #f7eed6;
   }
+}
 
-  img, canvas {
-    image-rendering: pixelated;
-    image-rendering: crisp-edges;
-  }
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .pixel-panel {

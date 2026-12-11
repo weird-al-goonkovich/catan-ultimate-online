@@ -650,7 +650,7 @@ export const GameView: React.FC<GameViewProps> = ({
                 className="balatro-card relative w-[52px] h-[70px] bg-[#16101b] select-none cursor-pointer"
                 title={`${meta.label}: ${count}`}
               >
-                <img src={meta.img} alt={meta.label} className="w-full h-full object-contain" />
+                <img src={meta.img} alt={meta.label} className="pixel-art w-full h-full object-contain" />
                 <div className="absolute -top-2 -right-2 min-w-[22px] px-1 bg-[#16101b] border-2 border-[#f7eed6] text-center text-[18px] leading-none text-[#ffe060] pixel-shadow">
                   {count}
                 </div>
@@ -668,7 +668,7 @@ export const GameView: React.FC<GameViewProps> = ({
                   className="balatro-card relative w-[46px] h-[62px] bg-[#16101b] select-none"
                   title={`${meta.label}: ${count}`}
                 >
-                  <img src={meta.img} alt={meta.label} className="w-full h-full object-contain" />
+                  <img src={meta.img} alt={meta.label} className="pixel-art w-full h-full object-contain" />
                   <span className="absolute -top-2 -right-2 min-w-[20px] px-1 bg-[#16101b] border-2 border-[#ffe060] text-center text-[18px] leading-none text-[#ffe060]">
                     {count}
                   </span>
@@ -681,11 +681,11 @@ export const GameView: React.FC<GameViewProps> = ({
         <div className="flex items-center gap-2">
           {view.lastRoll && (
             <div className="pixel-panel flex items-center gap-2 bg-[#16101b] px-2.5 py-1">
-              <img src={`/assets/pieces/dice_${view.lastRoll.die1}.png`} alt={`Die ${view.lastRoll.die1}`} className="w-8 h-8" />
+              <img src={`/assets/pieces/dice_${view.lastRoll.die1}.png`} alt={`Die ${view.lastRoll.die1}`} className="pixel-art w-8 h-8" />
               <img
                 src={`/assets/pieces/${isCK ? 'dice_red_' : 'dice_'}${view.lastRoll.die2}.png`}
                 alt={`Die ${view.lastRoll.die2}`}
-                className="w-8 h-8"
+                className="pixel-art w-8 h-8"
               />
               {view.lastRoll.eventDie && (
                 <span className="px-2 py-0.5 bg-[#3b2c4d] text-[18px] uppercase text-[#ffe060]">
@@ -853,14 +853,14 @@ export const GameView: React.FC<GameViewProps> = ({
               <span>Offers:</span>
               {Object.entries(incomingTrades[0].offering).map(([g, amt]) => (
                 <span key={g} className="inline-flex items-center gap-1 bg-[#16101b] px-1.5 py-0.5">
-                  <img src={`/assets/cards/${g}.png`} alt={g} className="w-5 h-7" />
+                  <img src={`/assets/cards/${g}.png`} alt={g} className="pixel-art w-5 h-7" />
                   <span>{amt}</span>
                 </span>
               ))}
               <span>⇄ Wants:</span>
               {Object.entries(incomingTrades[0].requesting).map(([g, amt]) => (
                 <span key={g} className="inline-flex items-center gap-1 bg-[#16101b] px-1.5 py-0.5">
-                  <img src={`/assets/cards/${g}.png`} alt={g} className="w-5 h-7" />
+                  <img src={`/assets/cards/${g}.png`} alt={g} className="pixel-art w-5 h-7" />
                   <span>{amt}</span>
                 </span>
               ))}

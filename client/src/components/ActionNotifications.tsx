@@ -70,16 +70,16 @@ export const ActionNotifications: React.FC<ActionNotificationsProps> = ({
                 <img
                   src={`/assets/pieces/dice_${spotlight.dice.die1}.png`}
                   alt={`Die ${spotlight.dice.die1}`}
-                  className="w-8 h-8"
+                  className="pixel-art w-8 h-8"
                 />
                 <img
                   src={`/assets/pieces/${isCK ? 'dice_red_' : 'dice_'}${spotlight.dice.die2}.png`}
                   alt={`Die ${spotlight.dice.die2}`}
-                  className="w-8 h-8"
+                  className="pixel-art w-8 h-8"
                 />
               </div>
             ) : spotlight.icon ? (
-              <img src={spotlight.icon} alt="" className="w-9 h-12 shrink-0 object-contain" />
+              <img src={spotlight.icon} alt="" className="pixel-art w-9 h-12 shrink-0 object-contain" />
             ) : null}
 
             <div className="min-w-0 flex-1">
@@ -106,7 +106,7 @@ export const ActionNotifications: React.FC<ActionNotificationsProps> = ({
               className="pixel-pop-in pixel-panel bg-[#22192d]/95 text-[#f7eed6] px-3 py-1.5 flex items-center gap-2"
               style={{ borderLeftWidth: '6px', borderLeftColor: accent }}
             >
-              {t.icon && <img src={t.icon} alt="" className="w-6 h-8 shrink-0 object-contain" />}
+              {t.icon && <img src={t.icon} alt="" className="pixel-art w-6 h-8 shrink-0 object-contain" />}
               <div className="min-w-0">
                 <div className="text-[18px] leading-none text-[#f7eed6] pixel-shadow truncate">
                   {t.title}

@@ -218,7 +218,8 @@ export const LobbyView: React.FC<LobbyViewProps> = ({
       style={{
         backgroundImage:
           'linear-gradient(rgba(22,16,27,0.82), rgba(24,42,60,0.88)), url(/assets/table/wood_table.png)',
-        backgroundRepeat: 'repeat',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
       }}
     >
       <div className="max-w-6xl mx-auto space-y-5">
