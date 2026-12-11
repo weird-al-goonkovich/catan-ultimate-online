@@ -3,9 +3,6 @@ services:
     name: catan-ultimate-online
     runtime: node
     plan: free
-    buildCommand: npm install && npm run build
-    startCommand: npm start
+    buildCommand: NODE_ENV=development npm install --include=dev && npm run build
+    startCommand: NODE_ENV=production npm start
     healthCheckPath: /healthz
-    envVars:
-      - key: NODE_ENV
-        value: production
